@@ -11,3 +11,6 @@ All notable changes to the LahLah Video Android app.
 - Vertical, wide and square videos, exported in 720p, 1080p or 4K
 - Opens LahLah Video projects and lahlah-edit.json files
 - A ready-made demo to try first
+
+### Play submission
+- 2026-12-24: sent for review on the production track, 1.0 (1), all 178 countries / regions, target age 18 and over. First release on Google Play.
