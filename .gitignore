@@ -1,0 +1,30 @@
+.gradle/
+build/
+app/build/
+local.properties
+.idea/
+.DS_Store
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Release signing secrets — never commit
+keystore/
+keystore.properties
+
+# Play Console session artifacts
+.playwright-mcp/
+
+# Secrets, archives and source material — never pushed
+*.jks
+*.keystore
+.env
+.env.*
+!*.example
+.kotlin/
+# Distribution archives (rebuildable — never pushed to GitHub)
+*.zip
+# Source material the project was derived from — not ours to republish.
+**/reference/
+__pycache__/

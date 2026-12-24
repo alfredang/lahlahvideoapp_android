@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to the LahLah Video Android app.
+
+## [1.0] (versionCode 1) — 2026-12-24
+
+### Added
+- Cut videos and photos on a timeline: split, trim, reorder, change speed, set volume and fades
+- 14 transitions, 7 looks, 7 text styles and 24 stickers
+- Music that dips under a voice, and captions from an .srt file
+- Vertical, wide and square videos, exported in 720p, 1080p or 4K
+- Opens LahLah Video projects and lahlah-edit.json files
+- A ready-made demo to try first
