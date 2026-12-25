@@ -24,11 +24,12 @@ A native Android video editor by Tertiary Infotech Academy, and the companion of
 - **Captions:** import an `.srt` file
 - **Shapes:** 9:16, 16:9, 1:1 and 4:5, exported in 720p, 1080p or 4K
 - **Files:** opens `.lahlah` projects and `lahlah-edit.json` hand-off files
+- **Theme:** light (the default), dark or system, under Settings
 - **Private:** no account, no ads, no data collected
 
 Not in this version (the desktop app has them): recording a voice-over, automatic captions, the AI assistant, the Check tab, shot-order import, episodes, cover, end credits, and posting to YouTube, TikTok or Instagram.
 
-**Status, 25 December 2026:** version 1.0 has been sent to Google Play and is waiting for review. It is not on the store yet.
+**Status, 26 December 2026:** version 1.1 has been sent to Google Play and is waiting for review. It is not on the store yet.
 
 ## Build
 
@@ -49,7 +50,7 @@ Needs Android Studio, or JDK 17 and the Android SDK.
 |---|---|
 | `core/` | The data model, pure timeline operations, and the hand-off and `.srt` readers |
 | `render/` | One OpenGL painter for both the preview and the export, the video decoders, the sound mixer and the exporter |
-| `ui/` | Jetpack Compose screens: home, editor, timeline and panels |
+| `ui/` | Jetpack Compose screens: the Create, Videos and Settings tabs, editor, timeline and panels |
 
 The formats `lahlah-project/1` and `lahlah-edit/1` are shared with the other apps, so field names must not change.
 

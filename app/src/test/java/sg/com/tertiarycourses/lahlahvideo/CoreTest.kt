@@ -96,4 +96,12 @@ class CoreTest {
         assertEquals(listOf(Handoff.Caption(1.5, 3.0, "Hello you"), Handoff.Caption(60.0, 62.0, "Two\nlines")), caps)
         assertEquals("01:01:01,250", Srt.stamp(3661.25))
     }
+
+    @Test fun themeIsLightUntilChosen() {
+        val a = sg.com.tertiarycourses.lahlahvideo.ui.Appearance.of(null)
+        assertFalse(a.isDark(system = true)); assertFalse(a.isDark(system = false))
+        val s = sg.com.tertiarycourses.lahlahvideo.ui.Appearance.of("SYSTEM")
+        assertTrue(s.isDark(system = true)); assertFalse(s.isDark(system = false))
+        assertTrue(sg.com.tertiarycourses.lahlahvideo.ui.Appearance.of("DARK").isDark(system = false))
+    }
 }

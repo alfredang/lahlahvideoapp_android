@@ -30,6 +30,9 @@ class EditorTest {
         ui.waitUntilAtLeastOneExists(hasTestTag("timeline"), 60_000)
         val e = model.editor!!
         assertEquals(4, e.project.mainClips.size)
+        // The music is wider than the screen; it must still be drawn from 0:00, like the first shot.
+        fun left(tag: String) = ui.onAllNodesWithTag(tag)[0].getUnclippedBoundsInRoot().left.value
+        assertEquals(left("clip-${e.project.mainClips[0].type}"), left("clip-audio"), 1f)
 
         ui.onNodeWithTag("play").performClick()
         ui.waitUntil(30_000) { e.preview.time.value > 1.5 }
@@ -59,5 +62,44 @@ class EditorTest {
         ui.onNodeWithTag("back").performClick()
         ui.waitUntilAtLeastOneExists(hasText("Kopi & Coins demo"), 10_000)
         shot("4-home")
+    }
+
+    @Test fun tabsAndTheme() {
+        shot("tab-create")
+        ui.onNodeWithTag("tab-Videos").performClick(); shot("tab-videos")
+        ui.onNodeWithTag("tab-Settings").performClick(); shot("tab-settings")
+        ui.onNodeWithTag("theme-Light").assertIsSelected() // the default
+        ui.onNodeWithTag("theme-Dark").performClick(); shot("settings-dark")
+        ui.activityRule.scenario.recreate()
+        ui.onNodeWithTag("theme-Dark").assertIsSelected()
+        ui.onNodeWithTag("tab-Create").performClick(); shot("create-dark")
+        assertEquals("DARK", ui.activity.getSharedPreferences("settings", 0).getString("appearance", null))
+        ui.onNodeWithTag("tab-Settings").performClick()
+        ui.onNodeWithTag("theme-System").performClick().assertIsSelected()
+        ui.onNodeWithTag("theme-Light").performClick().assertIsSelected()
+        ui.runOnUiThread { ui.activity.onBackPressedDispatcher.onBackPressed() }
+        ui.onNodeWithTag("new-video").assertExists()
+    }
+
+    /** The Google Play screenshots. Run at 1080 x 1920, then pull store-*.png. */
+    @Test fun storeScreens() {
+        ui.onNodeWithTag("demo").performClick()
+        ui.waitUntilAtLeastOneExists(hasTestTag("timeline"), 60_000)
+        val e = model.editor!!
+        fun done() { ui.onNodeWithTag("done").performClick(); ui.waitUntilDoesNotExist(hasTestTag("done"), 10_000) }
+        ui.runOnUiThread { e.preview.seek(6.8) }; Thread.sleep(12_000) // every thumbnail on the timeline
+        shot("store-1-editor")
+        ui.onNodeWithTag("tool-Text").performClick(); ui.onNodeWithTag("choice-boxed").performClick(); Thread.sleep(1500)
+        shot("store-2-text"); done()
+        while (e.canUndo) ui.runOnUiThread { e.undo() }
+        ui.runOnUiThread { e.selection = e.project.mainClips[2].id }
+        ui.onNodeWithTag("tool-Looks").performScrollTo().performClick(); ui.onNodeWithTag("choice-golden-hour").performClick(); Thread.sleep(1500)
+        shot("store-3-looks"); done()
+        while (e.canUndo) ui.runOnUiThread { e.undo() }
+        ui.runOnUiThread { e.selection = null }
+        ui.onNodeWithTag("tool-Stickers").performScrollTo().performClick(); Thread.sleep(1000)
+        shot("store-4-stickers"); done()
+        ui.onNodeWithTag("export").performClick(); Thread.sleep(1000)
+        shot("store-5-export")
     }
 }

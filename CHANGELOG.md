@@ -2,6 +2,21 @@
 
 All notable changes to the LahLah Video Android app.
 
+## [1.1] (versionCode 2) — 2026-12-26
+
+### Added
+- Create, Videos and Settings are now one tap away in the bottom navigation
+- Choose a Light, Dark or System theme in Settings. Light is the default
+
+### Changed
+- A warmer light theme: paper background, dark ink and ember orange
+
+### Fixed
+- Clips longer than the screen now sit in the right place on the timeline
+
+### Play submission
+- 2026-12-26: committed to the production track, 1.1 (2), replacing 1.0 (1). Screenshots retaken with the new light theme.
+
 ## [1.0] (versionCode 1) — 2026-12-24
 
 ### Added

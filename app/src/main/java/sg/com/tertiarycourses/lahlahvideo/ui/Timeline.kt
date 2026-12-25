@@ -135,7 +135,8 @@ private fun Block(m: EditorModel, c: Clip, t: Track, h: Dp, perSecond: Float, mo
     }
     val tint = when (c.type) { ClipType.text -> b.text; ClipType.sticker -> b.sticker; ClipType.audio -> b.audio; else -> b.video }
     Box(
-        modifier.requiredWidth(w).height(h).clip(shape).background(tint)
+        // Not requiredWidth: that centres a clip wider than the screen, which draws it away from its start.
+        modifier.wrapContentWidth(Alignment.Start, unbounded = true).width(w).height(h).clip(shape).background(tint)
             .pointerInput(c.id) { detectTapGestures { m.selection = if (m.selection == c.id) null else c.id } }
             .pointerInput(c.id) {
                 var dx = 0f

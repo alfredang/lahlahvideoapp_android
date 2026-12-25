@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -17,8 +18,13 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AddBox
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -73,11 +80,16 @@ fun share(c: Context, f: File, type: String, title: String) {
     c.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).apply { clipData = android.content.ClipData.newRawUri(null, u) }, title))
 }
 
+/** The bottom navigation: make a video, find one you made, change settings. */
+enum class HomeTab(val title: String, val heading: String, val icon: ImageVector) {
+    CREATE("Create", "LahLah Video", Icons.Filled.AddBox), VIDEOS("Videos", "Videos", Icons.Filled.VideoLibrary), SETTINGS("Settings", "Settings", Icons.Filled.Settings)
+}
+private const val RECENT = 4
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun HomeScreen(app: AppModel) {
     val b = LocalBrand.current
-    var about by remember { mutableStateOf(false) }
     var openMenu by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<Project?>(null) }
     var deleting by remember { mutableStateOf<Project?>(null) }
@@ -85,14 +97,19 @@ private fun HomeScreen(app: AppModel) {
     val file = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { u -> u?.let { app.open(it) } }
     val folder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { u -> u?.let { app.open(it, folder = true) } }
 
+    BackHandler(app.tab != HomeTab.CREATE) { app.tab = HomeTab.CREATE }
+
     Scaffold(containerColor = b.back, topBar = {
-        LargeTopAppBar(
-            title = { Text("LahLah Video", fontWeight = FontWeight.Bold) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = b.back),
-            actions = { IconButton({ about = true }) { Icon(Icons.Outlined.Info, "About") } },
-        )
+        LargeTopAppBar(title = { Text(app.tab.heading, fontWeight = FontWeight.Bold) }, colors = TopAppBarDefaults.topAppBarColors(containerColor = b.back))
+    }, bottomBar = {
+        NavigationBar(containerColor = b.panel) {
+            for (t in HomeTab.entries) NavigationBarItem(app.tab == t, { app.tab = t }, { Icon(t.icon, null) }, Modifier.testTag("tab-${t.title}"), label = { Text(t.title) },
+                colors = NavigationBarItemDefaults.colors(selectedTextColor = b.emberInk))
+        }
     }) { pad ->
+        if (app.tab == HomeTab.SETTINGS) { Settings(app, Modifier.padding(pad)); return@Scaffold }
         LazyVerticalGrid(GridCells.Adaptive(150.dp), Modifier.padding(pad).fillMaxSize(), contentPadding = PaddingValues(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
+            if (app.tab == HomeTab.CREATE) item(span = { GridItemSpan(maxLineSpan) }) {
                 Column(Modifier.background(b.panel, RoundedCornerShape(16.dp)).padding(18.dp), Arrangement.spacedBy(12.dp)) {
                     Text("Cut your clips into a video", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     Text("Pick videos and photos. They land on the timeline in order, ready to trim.", color = b.muted)
@@ -112,14 +129,24 @@ private fun HomeScreen(app: AppModel) {
                     Text("Open file reads a LahLah Video project, or a lahlah-edit.json from Claude. If its clips sit beside it, choose the folder.", style = MaterialTheme.typography.bodySmall, color = b.muted)
                 }
             }
-            if (app.projects.isNotEmpty()) {
-                item(span = { GridItemSpan(maxLineSpan) }) { Text("Your videos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp)) }
-                items(app.projects, key = { it.id }) { p -> Card(app, p, { renaming = p }, { deleting = p }) }
+            if (app.tab == HomeTab.VIDEOS && app.projects.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(Modifier.padding(top = 60.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
+                    Icon(Icons.Outlined.VideoLibrary, null, Modifier.size(48.dp), tint = b.muted)
+                    Text("No videos yet", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text("Videos you make are kept here.", color = b.muted)
+                    Button({ app.tab = HomeTab.CREATE }, shape = RoundedCornerShape(14.dp)) { Text("Make a video", fontWeight = FontWeight.Bold) }
+                }
             }
+            if (app.tab == HomeTab.CREATE && app.projects.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
+                Row(Modifier.padding(top = 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Your videos", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    if (app.projects.size > RECENT) TextButton({ app.tab = HomeTab.VIDEOS }) { Text("See all", color = b.emberInk) }
+                }
+            }
+            items(if (app.tab == HomeTab.VIDEOS) app.projects else app.projects.take(RECENT), key = { it.id }) { p -> Card(app, p, { renaming = p }, { deleting = p }) }
         }
     }
 
-    if (about) About { about = false }
     renaming?.let { p ->
         var name by remember(p.id) { mutableStateOf(p.name) }
         AlertDialog({ renaming = null }, { TextButton({ app.rename(p, name); renaming = null }, enabled = name.isNotBlank()) { Text("Rename") } }, dismissButton = { TextButton({ renaming = null }) { Text("Cancel") } },
@@ -132,7 +159,7 @@ private fun HomeScreen(app: AppModel) {
 }
 
 @Composable
-fun Secondary(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector?, modifier: Modifier = Modifier, on: Boolean = false, click: () -> Unit) {
+fun Secondary(text: String, icon: ImageVector?, modifier: Modifier = Modifier, on: Boolean = false, click: () -> Unit) {
     FilledTonalButton(click, modifier.heightIn(min = 48.dp), shape = RoundedCornerShape(12.dp), contentPadding = PaddingValues(horizontal = 12.dp),
         border = if (on) androidx.compose.foundation.BorderStroke(2.dp, Ember) else null,
         colors = ButtonDefaults.filledTonalButtonColors(containerColor = LocalBrand.current.back, contentColor = LocalBrand.current.ink)) {
@@ -173,18 +200,41 @@ private fun Card(app: AppModel, p: Project, rename: () -> Unit, delete: () -> Un
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun About(close: () -> Unit) {
-    val b = LocalBrand.current; val web = LocalUriHandler.current
-    ModalBottomSheet(close, containerColor = b.panel) {
-        Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 32.dp), Arrangement.spacedBy(10.dp)) {
-            Text("LahLah Video ${BuildConfig.VERSION_NAME}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text("Your clips stay on this device. LahLah Video has no account and collects no data.")
-            Text("With LahLah Video for Mac and Windows", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-            Text("Projects use the same file format. Share a project file from its menu, open it on the other device, then use Replace to point each clip at its video.")
-            for ((name, url) in listOf("Get the desktop app" to "https://github.com/alfredang/LahLahVideo", "Privacy policy" to "https://www.tertiaryinfotech.com/privacy", "Terms" to "https://www.tertiaryinfotech.com/terms")) {
-                Text(name, Modifier.fillMaxWidth().clickable { web.openUri(url) }.padding(vertical = 12.dp), color = b.emberInk, fontWeight = FontWeight.SemiBold)
+private fun Settings(app: AppModel, modifier: Modifier) {
+    val b = LocalBrand.current
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), Arrangement.spacedBy(20.dp)) {
+        Section("Theme") {
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                Appearance.entries.forEachIndexed { i, a ->
+                    SegmentedButton(app.appearance == a, { app.choose(a) }, SegmentedButtonDefaults.itemShape(i, Appearance.entries.size), Modifier.testTag("theme-${a.title}")) { Text(a.title, maxLines = 1) }
+                }
             }
+            if (app.appearance == Appearance.SYSTEM) Text("Follows the light or dark setting of this device.", color = b.muted, style = MaterialTheme.typography.bodySmall)
+        }
+        Section("With LahLah Video for Mac and Windows") {
+            Text("Projects use the same file format. Share a project file from its menu, open it on the other device, then use Replace to point each clip at its video.")
+            WebLink("Get the desktop app", "https://github.com/alfredang/LahLahVideo")
+        }
+        Section("About") {
+            Text("Version ${BuildConfig.VERSION_NAME}")
+            Text("Your clips stay on this device. LahLah Video has no account and collects no data.")
+            WebLink("Privacy policy", "https://www.tertiaryinfotech.com/privacy")
+            WebLink("Terms", "https://www.tertiaryinfotech.com/terms")
             Text("Made by Tertiary Infotech Academy Pte Ltd, Singapore.", color = b.muted, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+@Composable
+private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(title, Modifier.padding(horizontal = 4.dp), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+        Column(Modifier.fillMaxWidth().background(LocalBrand.current.panel, RoundedCornerShape(16.dp)).padding(18.dp), Arrangement.spacedBy(10.dp), content = content)
+    }
+}
+
+@Composable
+private fun WebLink(name: String, url: String) {
+    val web = LocalUriHandler.current
+    Text(name, Modifier.fillMaxWidth().clickable { web.openUri(url) }.padding(vertical = 12.dp), color = LocalBrand.current.emberInk, fontWeight = FontWeight.SemiBold)
 }

@@ -1,8 +1,11 @@
 package sg.com.tertiarycourses.lahlahvideo
 
 import android.app.Application
+import android.app.UiModeManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,7 +36,21 @@ class AppModel(app: Application) : AndroidViewModel(app) {
     var busy by mutableStateOf<String?>(null)
     var message by mutableStateOf<String?>(null)
 
-    init { reload() }
+    var tab by mutableStateOf(HomeTab.CREATE)
+
+    private val settings = app.getSharedPreferences("settings", Context.MODE_PRIVATE)
+    var appearance by mutableStateOf(Appearance.of(settings.getString("appearance", null))); private set
+
+    init { reload(); tellSystem() }
+
+    fun choose(a: Appearance) { appearance = a; settings.edit().putString("appearance", a.name).apply(); tellSystem() }
+
+    /** Android 12 and later: the launch screen follows the chosen theme too. AUTO here means "follow the device". */
+    private fun tellSystem() {
+        if (Build.VERSION.SDK_INT < 31) return
+        getApplication<Application>().getSystemService(UiModeManager::class.java).setApplicationNightMode(
+            when (appearance) { Appearance.LIGHT -> UiModeManager.MODE_NIGHT_NO; Appearance.DARK -> UiModeManager.MODE_NIGHT_YES; Appearance.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO })
+    }
 
     fun reload() { viewModelScope.launch { projects = withContext(Dispatchers.IO) { files.list() } } }
     fun edit(p: Project) { editor = EditorModel(p, files, preview, viewModelScope) }
@@ -87,7 +104,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) handle(intent)
-        setContent { LahLahTheme { AppRoot(model) } }
+        setContent { LahLahTheme(model.appearance) { AppRoot(model) } }
     }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); handle(intent) }
