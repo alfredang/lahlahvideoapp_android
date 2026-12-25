@@ -26,7 +26,9 @@ A native Android video editor by Tertiary Infotech Academy, and the companion of
 - **Files:** opens `.lahlah` projects and `lahlah-edit.json` hand-off files
 - **Private:** no account, no ads, no data collected
 
-Not in this version (the desktop app has them): recording a voice-over, automatic captions, the AI assistant and direct YouTube upload.
+Not in this version (the desktop app has them): recording a voice-over, automatic captions, the AI assistant, the Check tab, shot-order import, episodes, cover, end credits, and posting to YouTube, TikTok or Instagram.
+
+**Status, 25 December 2026:** version 1.0 has been sent to Google Play and is waiting for review. It is not on the store yet.
 
 ## Build
 
